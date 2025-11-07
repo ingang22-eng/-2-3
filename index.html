@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>물질 변화에서 에너지의 출입 50제 테스트</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', 'Inter', sans-serif;
+        }
+        /* 커스텀 스크롤바 (선택 사항) */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+        /* 결과 화면 스타일 */
+        .result-item {
+            margin-bottom: 1.5rem;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            border-width: 1px;
+        }
+        .correct {
+            background-color: #f0fdf4;
+            border-color: #22c55e;
+        }
+        .incorrect {
+            background-color: #fef2f2;
+            border-color: #ef4444;
+        }
+        .explanation {
+            margin-top: 0.75rem;
+            padding-left: 1rem;
+            border-left: 3px solid #cbd5e1;
+            font-size: 0.9rem;
+            color: #334155;
+        }
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center py-12 px-4">
+
+    <!-- 시작 화면 -->
+    <div id="start-screen" class="max-w-lg w-full bg-white p-8 shadow-2xl rounded-lg text-center">
+        <h1 class="text-3xl font-bold text-blue-700 mb-4">물질 변화에서 에너지의 출입 50제</h1>
+        <p class="text-gray-600 mb-6">개념을 완벽히 정복했는지 확인해 보세요.<br>이름을 입력하고 테스트를 시작하세요!</p>
+        
+        <div class="mb-4">
+            <label for="user-name" class="block text-left text-sm font-medium text-gray-700 mb-1">이름</label>
+            <input type="text" id="user-name" class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500" placeholder="이름을 입력하세요">
+        </div>
+
+        <button id="start-btn" class="w-full bg-blue-600 text-white py-3 px-6 rounded-lg font-semibold text-lg hover:bg-blue-700 transition duration-300 shadow-md">
+            문제 풀기 시작
+        </button>
+        <p id="start-error" class="text-red-500 text-sm mt-2 hidden">이름을 입력해야 시작할 수 있습니다.</p>
+    </div>
+
+    <!-- 퀴즈 화면 -->
+    <div id="quiz-screen" class="hidden max-w-4xl w-full bg-white p-8 md:p-12 shadow-2xl rounded-lg">
+        <h1 class="text-3xl font-bold text-blue-700 mb-8 border-b pb-4">물질 변화에서 에너지의 출입 50제</h1>
+        <form id="quiz-form">
+            <!-- O/X 문제 섹션 -->
+            <h2 class="text-2xl font-semibold text-gray-800 mb-6">O/X 문제 (25문제)</h2>
+            <div id="ox-questions" class="space-y-6">
+                <!-- JS로 문제 생성 -->
+            </div>
+
+            <!-- 빈칸 채우기 문제 섹션 -->
+            <h2 class="text-2xl font-semibold text-gray-800 mt-12 mb-6">빈칸 채우기 문제 (25문제)</h2>
+            <p class="text-sm text-gray-500 mb-6">※ 빈칸 답안은 띄어쓰기를 무시하고 채점합니다.</p>
+            <div id="fill-questions" class="space-y-6">
+                <!-- JS로 문제 생성 -->
+            </div>
+
+            <button type="submit" id="submit-btn" class="w-full mt-12 bg-green-600 text-white py-3 px-6 rounded-lg font-semibold text-lg hover:bg-green-700 transition duration-300 shadow-md">
+                정답 제출하기
+            </button>
+        </form>
+    </div>
+
+    <!-- 결과 화면 -->
+    <div id="results-screen" class="hidden max-w-5xl w-full bg-white p-8 md:p-12 shadow-2xl rounded-lg">
+        <h1 class="text-3xl font-bold text-blue-700 mb-4">채점 결과</h1>
+        <h2 id="user-name-display" class="text-2xl font-semibold text-gray-800 mb-6"></h2>
+        <div class="bg-blue-50 border border-blue-200 p-6 rounded-lg mb-8 text-center">
+            <p id="score-summary" class="text-2xl font-bold text-blue-800"></p>
+            <div class="flex justify-center gap-8 mt-4">
+                <p id="correct-count" class="text-xl font-semibold text-green-600"></p>
+                <p id="incorrect-count" class="text-xl font-semibold text-red-600"></p>
+            </div>
+        </div>
+
+        <h3 class="text-2xl font-semibold text-gray-800 mb-6 border-b pb-3">전체 문제 및 해설</h3>
+        <button id="toggle-incorrect-btn" class="mb-6 bg-yellow-500 text-white py-2 px-4 rounded-lg font-semibold hover:bg-yellow-600 transition duration-300">
+            틀린 문제만 보기
+        </button>
+        <div id="results-details">
+            <!-- JS로 결과 생성 -->
+        </div>
+    </div>
+
+    <script>
+        // --- 문제 데이터 ---
+        // 오투 교재(p56-61)를 기반으로 핵심 50문제를 출제합니다.
+        const questionData = [
+            // --- O/X 문제 (25개) ---
+            { type: 'ox', question: '물질 변화가 일어날 때 열에너지를 방출하면 주변의 온도가 높아진다.', answer: 'O', explanation: '오투 교재 p56. 발열 반응의 기본 원리입니다. 방출된 열에너지가 주변의 온도를 높입니다.' },
+            { type: 'ox', question: '물질 변화가 일어날 때 열에너지를 흡수하면 주변의 온도가 높아진다.', answer: 'X', explanation: '오투 교재 p56. 흡열 반응은 주변의 열에너지를 빼앗아 가므로 주변의 온도가 낮아집니다.' },
+            { type: 'ox', question: '수증기가 물로 액화할 때 열에너지를 방출한다.', answer: 'O', explanation: '오투 교재 p56. 액화는 기체(높은 에너지)가 액체(낮은 에너지)로 변하는 발열 과정입니다. (예: 소나기 오기 전 후텁지근함)' },
+            { type: 'ox', question: '얼음이 물로 융해할 때 열에너지를 방출한다.', answer: 'X', explanation: '오투 교재 p57. 융해는 고체(낮은 에너지)가 액체(높은 에너지)로 변하는 흡열 과정입니다.' },
+            { type: 'ox', question: '드라이아이스가 승화(고체→기체)할 때 열에너지를 흡수한다.', answer: 'O', explanation: '오투 교재 p57. 고체에서 기체로 바로 변하는 승화는 주변의 열을 많이 흡수합니다. (예: 아이스크림 포장)' },
+            { type: 'ox', question: '물이 기화할 때 열에너지를 흡수하여 주변이 시원해진다.', answer: 'O', explanation: '오투 교재 p57. 액체가 기체로 변하는 기화는 흡열 과정입니다. (예: 마당에 물 뿌리기, 땀 증발)' },
+            { type: 'ox', question: '메테인의 연소 반응은 열에너지를 흡수하는 반응이다.', answer: 'X', explanation: '오투 교재 p56. 연소 반응은 빛과 열을 방출하는 대표적인 발열 반응입니다.' },
+            { type: 'ox', question: '산과 염기의 중화 반응은 대표적인 발열 반응이다.', answer: 'O', explanation: '오투 교재 p56. 중화 반응이 일어나면 중화열이 방출되어 용액의 온도가 높아집니다.' },
+            { type: 'ox', question: '철이 녹스는 반응(산화)은 열에너지를 방출한다.', answer: 'O', explanation: '오투 교재 p57 Plus 강의. 철의 산화는 느리게 일어나지만 열을 방출하는 발열 반응입니다. (예: 손난로)' },
+            { type: 'ox', question: '금속과 산이 반응할 때 열에너지를 방출한다.', answer: 'O', explanation: '오투 교재 p56 Plus 강의. 산이 금속과 반응하여 수소 기체를 발생시킬 때 열도 함께 방출됩니다.' },
+            { type: 'ox', question: '탄산수소 나트륨(제빵 소다)의 열분해는 발열 반응이다.', answer: 'X', explanation: '오투 교재 p57. \'열\'분해는 열을 가해야(흡수해야) 일어나는 대표적인 흡열 반응입니다.' },
+            { type: 'ox', question: '질산 암모늄과 수산화 바륨의 반응은 열에너지를 흡수한다.', answer: 'O', explanation: '오투 교재 p57. 주변의 열을 흡수하여 온도가 매우 낮아지는 대표적인 흡열 반응입니다.' },
+            { type: 'ox', question: '식물의 광합성은 빛에너지를 흡수하는 반응이다.', answer: 'O', explanation: '오투 교재 p57. 빛에너지를 흡수하여 포도당(화학 에너지)을 합성하는 흡열 과정입니다.' },
+            { type: 'ox', question: '생명체의 세포호흡은 에너지를 방출하는 반응이다.', answer: 'O', explanation: '오투 교재 p57. 포도당을 분해하여 생명 활동에 필요한 에너지를 방출하는 발열 과정입니다.' },
+            { type: 'ox', question: '철 가루 손난로는 철의 산화 반응 시 열이 방출되는 원리를 이용한다.', answer: 'O', explanation: '오투 교재 p57. 철이 공기 중 산소와 반응(산화)하며 열을 방출합니다.' },
+            { type: 'ox', question: '발열 용기는 산화 칼슘이 물과 반응할 때 방출하는 열을 이용한다.', answer: 'O', explanation: '오투 교재 p57. 산화 칼슘(CaO)이 물과 만나 수산화 칼슘(Ca(OH)₂)이 되면서 많은 열을 방출합니다.' },
+            { type: 'ox', question: '냉찜질 팩은 질산 암모늄이 물에 용해될 때 열을 흡수하는 원리를 이용한다.', answer: 'O', explanation: '오투 교재 p57. 질산 암모늄이 물에 녹으며 주변의 열을 빠르게 흡수하여 차가워집니다.' },
+            { type: 'ox', question: '소독용 에탄올을 바르면 시원한 것은 에탄올이 기화하며 열을 방출하기 때문이다.', answer: 'X', explanation: '오투 교재 p57 Plus 강의. 에탄올이 기화(증발)하면서 피부의 열을 흡수하기 때문입니다.' },
+            { type: 'ox', question: '더운 여름날 마당에 물을 뿌리면 물이 기화하면서 열을 흡수하여 시원해진다.', answer: 'O', explanation: '오투 교재 p57. 물이 기화하면서 지면의 열을 흡수(기화열)합니다.' },
+            { type: 'ox', question: '추운 날 과수원에서 물을 뿌려 냉해를 예방하는 것은 물이 응고하며 열을 흡수하는 원리이다.', answer: 'X', explanation: '오투 교재 p57. 물이 얼면서(응고) 오히려 열을 방출(응고열)하여, 온도가 0°C 이하로 급격히 떨어지는 것을 막아줍니다.' },
+            { type: 'ox', question: '화학 반응이 일어날 때 열에너지를 방출하는 반응을 발열 반응이라 한다.', answer: 'O', explanation: '오투 교재 p56 Plus 강의. 발열 반응의 정의입니다.' },
+            { type: 'ox', question: '화학 반응이 일어날 때 열에너지를 흡수하는 반응을 흡열 반응이라 한다.', answer: 'O', explanation: '오투 교재 p56 Plus 강의. 흡열 반응의 정의입니다.' },
+            { type: 'ox', question: '발열 반응에서는 반응물의 에너지 합이 생성물의 에너지 합보다 크다.', answer: 'O', explanation: '오투 교재 p56 Plus 강의. 남는 에너지를 밖으로 방출하기 때문입니다.' },
+            { type: 'ox', question: '흡열 반응에서는 반응물의 에너지 합이 생성물의 에너지 합보다 크다.', answer: 'X', explanation: '오투 교재 p56 Plus 강의. 흡열 반응은 에너지를 흡수해야 일어나므로, 생성물의 에너지 합이 반응물보다 큽니다.' },
+            { type: 'ox', question: '태풍은 수증기가 물로 응결할 때 방출하는 열에너지를 이용해 발달한다.', answer: 'O', explanation: '오투 교재 p57. 수증기가 액화(응결)할 때 방출하는 막대한 양의 열(숨은열)이 태풍의 주 에너지원입니다.' },
+            
+            // --- 빈칸 채우기 문제 (25개) ---
+            { type: 'fill', question: '물질 변화가 일어날 때 열에너지를 ( ㉠ )하면 주변의 온도가 높아진다.', answer: '방출', explanation: '오투 교재 p56. 발열 반응의 특징입니다.' },
+            { type: 'fill', question: '물질 변화가 일어날 때 열에너지를 ( ㉠ )하면 주변의 온도가 낮아진다.', answer: '흡수', explanation: '오투 교재 p56. 흡열 반응의 특징입니다.' },
+            { type: 'fill', question: '액체가 기체로 변하는 ( ㉠ ) 현상은 열에너지를 흡수한다.', answer: '기화', explanation: '오투 교재 p57. 대표적인 흡열 물리 변화입니다.' },
+            { type: 'fill', question: '기체가 액체로 변하는 ( ㉠ ) 현상은 열에너지를 방출한다.', answer: '액화', explanation: '오투 교재 p56. 대표적인 발열 물리 변화입니다.' },
+            { type: 'fill', question: '고체가 액체로 변하는 ( ㉠ ) 현상은 열에너지를 흡수한다.', answer: '융해', explanation: '오투 교재 p57 Plus 강의. 얼음이 녹을 때 주변이 시원해지는 원리입니다.' },
+            { type: 'fill', question: '액체가 고체로 변하는 ( ㉠ ) 현상은 열에너지를 방출한다.', answer: '응고', explanation: '오투 교재 p57. 물이 얼 때 응고열을 방출합니다.' },
+            { type: 'fill', question: '드라이아이스(고체 이산화 탄소)가 기체로 변하는 ( ㉠ ) 현상은 열을 흡수한다.', answer: '승화', explanation: '오투 교재 p57. 고체에서 기체로의 승화는 흡열 과정입니다.' },
+            { type: 'fill', question: '물질이 산소와 빠르게 반응하며 빛과 열을 내는 반응을 ( ㉠ ) 반응이라고 한다.', answer: '연소', explanation: '오투 교재 p56. 대표적인 발열 화학 반응입니다.' },
+            { type: 'fill', question: '산과 염기가 만나 물이 생성되는 ( ㉠ ) 반응은 열을 방출한다.', answer: '중화', explanation: '오투 교재 p56. 중화열이 발생하는 발열 반응입니다.' },
+            { type: 'fill', question: '탄산수소 나트륨을 가열하면 ( ㉠ ) 기체가 발생하며 열을 흡수한다.', answer: '이산화탄소', explanation: '오투 교재 p57. 빵을 부풀게 하는 원리입니다.' },
+            { type: 'fill', question: '질산 암모늄이 물에 녹으면 주변의 열을 ( ㉠ )하여 차가워진다.', answer: '흡수', explanation: '오투 교재 p57. 냉찜질 팩의 원리입니다.' },
+            { type: 'fill', question: '식물은 빛에너지를 흡수하여 포도당을 합성하는 ( ㉠ )을/를 한다.', answer: '광합성', explanation: '오투 교재 p57. 대표적인 에너지 흡수 생명 활동입니다.' },
+            { type: 'fill', question: '생명체는 ( ㉠ )을/를 통해 유기물을 분해하여 생명 활동에 필요한 에너지를 얻는다.', answer: '세포호흡', explanation: '오투 교재 p57. 대표적인 에너지 방출 생명 활동입니다.' },
+            { type: 'fill', question: '겨울철에 사용하는 손난로는 ( ㉠ ) 가루가 산소와 반응(산화)할 때 방출하는 열을 이용한다.', answer: '철', explanation: '오투 교재 p57. 철의 산화는 발열 반응입니다.' },
+            { type: 'fill', question: '냉찜질 팩은 ( ㉠ )이/가 물에 용해될 때 열을 흡수하는 원리를 이용한다.', answer: '질산암모늄', explanation: '오투 교재 p57. 대표적인 흡열 용해입니다.' },
+            { type: 'fill', question: '발열 용기는 ( ㉠ )이/가 물과 반응할 때 방출하는 열을 이용한다.', answer: '산화칼슘', explanation: '오투 교재 p57. 물과 산화 칼슘의 반응은 발열 반응입니다.' },
+            { type: 'fill', question: '겨울철 과수원에 물을 뿌려 냉해를 막는 것은 물의 ( ㉠ )열을 이용한 것이다.', answer: '응고', explanation: '오투 교재 p57. 물이 얼면서(응고) 열을 방출합니다.' },
+            { type: 'fill', question: '여름날 도로에 물을 뿌리면 물의 ( ㉠ )열을 흡수하여 시원해진다.', answer: '기화', explanation: '오투 교재 p57. 물이 증발(기화)하면서 열을 흡수합니다.' },
+            { type: 'fill', question: '아이스크림 포장에 ( ㉠ )을/를 넣으면 승화열을 흡수하여 아이스크림이 녹는 것을 막아준다.', answer: '드라이아이스', explanation: '오투 교재 p57. 고체에서 기체로 승화하며 열을 흡수합니다.' },
+            { type: 'fill', question: '화학 반응 시 열을 방출하는 반응을 ( ㉠ ) 반응이라고 한다.', answer: '발열', explanation: '오투 교재 p56 Plus 강의. 발열 반응의 정의입니다.' },
+            { type: 'fill', question: '화학 반응 시 열을 흡수하는 반응을 ( ㉠ ) 반응이라고 한다.', answer: '흡열', explanation: '오투 교재 p56 Plus 강의. 흡열 반응의 정의입니다.' },
+            { type: 'fill', question: '발열 반응은 반응물의 에너지 총합이 생성물의 에너지 총합보다 ( ㉠ ) 상태이다.', answer: '큰/높은', explanation: '오투 교재 p56 Plus 강의. (혹은 "높은")' },
+            { type: 'fill', question: '흡열 반응은 생성물의 에너지 총합이 반응물의 에너지 총합보다 ( ㉠ ) 상태이다.', answer: '큰/높은', explanation: '오투 교재 p56 Plus 강의. (혹은 "높은")' },
+            { type: 'fill', question: '( ㉠ )은/는 수증기가 응결할 때 방출하는 열에너지를 에너지원으로 하여 발달한다.', answer: '태풍', explanation: '오투 교재 p57. 수증기의 액화열(발열)이 태풍의 에너지원입니다.' },
+            { type: 'fill', question: '소독용 ( ㉠ )을/를 손에 바르면 기화하면서 열을 흡수해 시원함을 느낀다.', answer: '에탄올', explanation: '오투 교재 p57 Plus 강의. 알코올의 기화열 흡수 예시입니다.' },
+        ];
+
+
+        // --- 애플리케이션 로직 ---
+        let userName = "";
+        let results = [];
+        let showOnlyIncorrect = false;
+
+        // 시작 버튼 클릭
+        document.getElementById('start-btn').addEventListener('click', () => {
+            userName = document.getElementById('user-name').value.trim();
+            const errorEl = document.getElementById('start-error');
+            
+            if (userName === "") {
+                errorEl.classList.remove('hidden');
+            } else {
+                errorEl.classList.add('hidden');
+                document.getElementById('start-screen').classList.add('hidden');
+                document.getElementById('quiz-screen').classList.remove('hidden');
+                loadQuiz();
+            }
+        });
+
+        // 퀴즈 로드
+        function loadQuiz() {
+            const oxContainer = document.getElementById('ox-questions');
+            const fillContainer = document.getElementById('fill-questions');
+            oxContainer.innerHTML = '';
+            fillContainer.innerHTML = '';
+
+            questionData.forEach((q, index) => {
+                const qDiv = document.createElement('div');
+                qDiv.className = 'border-b border-gray-200 pb-6';
+                let qHtml = `<p class="text-lg font-medium text-gray-900 mb-3">${index + 1}. ${q.question}</p>`;
+
+                if (q.type === 'ox') {
+                    qHtml += `
+                        <div class="flex gap-6">
+                            <label class="flex items-center space-x-2">
+                                <input type="radio" name="q_${index}" value="O" class="focus:ring-blue-500 h-4 w-4 text-blue-600 border-gray-300">
+                                <span>O</span>
+                            </label>
+                            <label class="flex items-center space-x-2">
+                                <input type="radio" name="q_${index}" value="X" class="focus:ring-blue-500 h-4 w-4 text-blue-600 border-gray-300">
+                                <span>X</span>
+                            </label>
+                        </div>
+                    `;
+                    qDiv.innerHTML = qHtml;
+                    oxContainer.appendChild(qDiv);
+                } else if (q.type === 'fill') {
+                    qHtml += `
+                        <input type="text" name="q_${index}" class="w-full md:w-1/2 px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500" placeholder="정답을 입력하세요">
+                    `;
+                    qDiv.innerHTML = qHtml;
+                    fillContainer.appendChild(qDiv);
+                }
+            });
+        }
+
+        // 폼 제출 (정답 확인)
+        document.getElementById('quiz-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            checkAnswers();
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('results-screen').classList.remove('hidden');
+            window.scrollTo(0, 0);
+        });
+
+        // 답안 채점
+        function checkAnswers() {
+            let correctCount = 0;
+            results = []; // 결과 배열 초기화
+
+            questionData.forEach((q, index) => {
+                const correctAnswer = q.answer;
+                let userAnswerRaw = "";
+                let userAnswerProcessed = "";
+                let isCorrect = false;
+
+                if (q.type === 'ox') {
+                    const checkedRadio = document.querySelector(`input[name="q_${index}"]:checked`);
+                    userAnswerRaw = checkedRadio ? checkedRadio.value : "미입력";
+                    userAnswerProcessed = userAnswerRaw;
+                    isCorrect = (userAnswerProcessed === correctAnswer);
+                } else if (q.type === 'fill') {
+                    const inputField = document.querySelector(`input[name="q_${index}"]`);
+                    userAnswerRaw = inputField.value.trim();
+                    // 띄어쓰기 무시, 소문자로 변환하여 비교
+                    userAnswerProcessed = userAnswerRaw.replace(/\s/g, "").toLowerCase();
+                    
+                    // 정답이 여러 개일 경우 (예: 큰/높은)
+                    const correctAnswers = correctAnswer.split('/').map(ans => ans.replace(/\s/g, "").toLowerCase());
+                    isCorrect = correctAnswers.includes(userAnswerProcessed);
+
+                    if (userAnswerRaw === "") userAnswerRaw = "미입력";
+                }
+
+                if (isCorrect) {
+                    correctCount++;
+                }
+                
+                // 채점 결과를 배열에 저장
+                results.push({
+                    index: index,
+                    question: q.question,
+                    userAnswer: userAnswerRaw,
+                    correctAnswer: q.answer,
+                    isCorrect: isCorrect,
+                    explanation: q.explanation
+                });
+            });
+
+            const incorrectCount = questionData.length - correctCount;
+
+            // 결과 화면 업데이트
+            document.getElementById('user-name-display').textContent = `${userName} 님의 채점 결과`;
+            document.getElementById('score-summary').textContent = `총 ${questionData.length}문제 중 ${correctCount}개 정답!`;
+            document.getElementById('correct-count').textContent = `맞은 개수: ${correctCount}개`;
+            document.getElementById('incorrect-count').textContent = `틀린 개수: ${incorrectCount}개`;
+
+            renderResults(); // 결과 렌더링 함수 호출
+        }
+        
+        // 결과 렌더링
+        function renderResults() {
+            const resultsContainer = document.getElementById('results-details');
+            resultsContainer.innerHTML = '';
+
+            results.forEach(result => {
+                // "틀린 문제만 보기"가 활성화되었고, 문제가 정답이라면 건너뜀
+                if (showOnlyIncorrect && result.isCorrect) {
+                    return;
+                }
+
+                const resultDiv = document.createElement('div');
+                resultDiv.className = `result-item ${result.isCorrect ? 'correct' : 'incorrect'}`;
+
+                const icon = result.isCorrect 
+                    ? `<span class="text-green-600 font-bold">✔ 정답</span>` 
+                    : `<span class="text-red-600 font-bold">✘ 오답</span>`;
+
+                resultDiv.innerHTML = `
+                    <p class="text-lg font-medium text-gray-900 mb-3">${result.index + 1}. ${result.question}</p>
+                    <div class="space-y-1 text-sm">
+                        <p><strong>제출 답안:</strong> ${result.userAnswer}</p>
+                        <p><strong>정답:</strong> ${result.correctAnswer}</p>
+                    </div>
+                    ${icon}
+                    <div class="explanation">
+                        <strong>[강사 해설]</strong> ${result.explanation}
+                    </div>
+                `;
+                resultsContainer.appendChild(resultDiv);
+            });
+        }
+
+        // 틀린 문제만 보기 토글
+        document.getElementById('toggle-incorrect-btn').addEventListener('click', () => {
+            showOnlyIncorrect = !showOnlyIncorrect;
+            const btn = document.getElementById('toggle-incorrect-btn');
+            if (showOnlyIncorrect) {
+                btn.textContent = '전체 문제 보기';
+                btn.classList.remove('bg-yellow-500', 'hover:bg-yellow-600');
+                btn.classList.add('bg-blue-500', 'hover:bg-blue-600');
+            } else {
+                btn.textContent = '틀린 문제만 보기';
+                btn.classList.remove('bg-blue-500', 'hover:bg-blue-600');
+                btn.classList.add('bg-yellow-500', 'hover:bg-yellow-600');
+            }
+            renderResults(); // 토글 시 결과 다시 렌더링
+        });
+
+    </script>
+</body>
+</html>
